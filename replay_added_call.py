@@ -1,6 +1,7 @@
 import queue
 from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
+import time
 
 
 class ReplayHandler(FileSystemEventHandler):
@@ -21,6 +22,7 @@ def ReplayAdded(initiaPath, on_replay):
         while True:
             path = queue1.get()
             try:
+                time.sleep(0.5) ## makes it so the file is actually created before reading
                 on_replay(path)
             except Exception as e:
                 print(f"Error processing {path}: {e}")

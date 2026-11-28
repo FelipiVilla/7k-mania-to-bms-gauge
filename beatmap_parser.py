@@ -3,6 +3,8 @@ from pathlib import Path
 from osrparse import Replay
 import sqlite3
 from config import load_config
+import os
+from create_table import file_to_md5
 
 @dataclass
 class HitObject:
@@ -90,8 +92,46 @@ def replay_to_beatmap(replay:Replay) -> BeatmapData:
     cursor = con.cursor()
     cursor.execute("SELECT path FROM maps where hash = ?", (replay.beatmap_hash,))
     beatmap_path = cursor.fetchone()
+    if beatmap_path and os.path.exists(beatmap_path[0]):
+        cursor.close()
+        con.close()
+        return parse_osu_file(beatmap_path[0])
+
+    cursor.execute("SELECT MAX(mtime) FROM maps")
+    max_db_mtime = cursor.fetchone()[0]
+
+    song_folders = [entry for entry in os.scandir(cfg.songs_dir) if entry.is_dir()]
+    song_folders.sort(key=os.path.getmtime, reverse=True)
+
+    found_path: str | None = None
+    new_maps: list[tuple[str, str, float]] = []
+
+    for folder in song_folders:
+        if os.path.getmtime(folder) <= max_db_mtime:
+            break
+
+        for entry in os.scandir(folder.path):
+            if entry.name.endswith(".osu"):
+                file_hash = file_to_md5(entry.path)
+                mtime = os.path.getmtime(entry)
+                new_maps.append((file_hash, entry.path, mtime))
+
+                if file_hash == replay.beatmap_hash:
+                    found_path = entry.path
+
+        if found_path:
+            break
+
+    if new_maps:
+        cursor.executemany("INSERT OR REPLACE INTO maps VALUES (?, ?, ?)", new_maps)
+        con.commit()
 
     cursor.close()
     con.close()
+
+    if not found_path:
+        raise FileNotFoundError(f"Beatmap not found")
+
+    return parse_osu_file(found_path)
+
     
-    return parse_osu_file(beatmap_path[0])

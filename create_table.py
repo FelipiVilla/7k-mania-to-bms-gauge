@@ -29,10 +29,10 @@ def create_db(folder:Path):
     con = sqlite3.connect(cfg.db_path)
     con.execute("CREATE TABLE if NOT EXISTS maps(hash TEXT PRIMARY KEY, path TEXT NOT NULL, mtime REAL NOT NULL)")
 
-    maps = []
+    maps: list[tuple[str, str, float]] = []
     osu_files = find_osu_files(folder)
     for file in osu_files:
-        maps.append((file_to_md5(file), file, os.path.getmtime(file),))
+        maps.append((file_to_md5(file), file, os.path.getmtime(file)))
         
 
     con.executemany("INSERT OR REPLACE INTO maps values (?,?,?)", maps )
