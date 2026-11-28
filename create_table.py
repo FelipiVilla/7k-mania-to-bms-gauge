@@ -27,7 +27,24 @@ def find_osu_files(songs_folder: Path) -> list[str]:
 def create_db(folder:Path):
     cfg = load_config()
     con = sqlite3.connect(cfg.db_path)
-    con.execute("CREATE TABLE if NOT EXISTS maps(hash TEXT PRIMARY KEY, path TEXT NOT NULL, mtime REAL NOT NULL)")
+
+    con.execute("CREATE TABLE if NOT EXISTS maps" \
+        "hash TEXT PRIMARY KEY," \
+        "path TEXT NOT NULL," \
+        "mtime REAL NOT NULL)")
+
+    con.execute("CREATE TABLE if NOT EXISTS replay_analyses("
+        "replay_hash TEXT PRIMARY KEY," \
+        "beatmap_hash TEXT NOT NULL," \
+        "easy_hp REAL NOT NULL," \
+        "easy_clear INTEGER NOT NULL," \
+        "normal_hp REAL NOT NULL," \
+        "normal_clear INTEGER NOT NULL," \
+        "hard_hp REAL NOT NULL," \
+        "hard_clear INTEGER NOT NULL," \
+        "exhard_hp REAL NOT NULL," \
+        "exhard_clear INTEGER NOT NULL," \
+        "FOREIGN KEY (beatmap_hash) REFERENCES maps(hash))")
 
     maps: list[tuple[str, str, float]] = []
     osu_files = find_osu_files(folder)
