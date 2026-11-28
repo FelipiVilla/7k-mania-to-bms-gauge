@@ -3,6 +3,8 @@ from pathlib import Path
 import sqlite3
 import os
 from config import load_config
+from osrparse import Replay
+from gauge_simulator import GaugeResult
 
 def file_to_md5(path:str) -> str:
     md5 = hashlib.md5()
@@ -54,6 +56,41 @@ def create_db(folder:Path):
 
     con.executemany("INSERT OR REPLACE INTO maps values (?,?,?)", maps )
     
+    con.commit()
+    con.close()
+
+
+def save_replay(replay:Replay, result: GaugeResult) -> None:
+    cfg = load_config()
+    con = sqlite3.connect(cfg.db_path)
+    con.execute("PRAGMA foreign_keys = ON;")
+
+    con.execute("INSERT OR REPLACE INTO replay_analyses(" \
+    "replay_hash," \
+    "beatmap_hash," \
+    "easy_hp," \
+    "easy_clear," \
+    "normal_hp," \
+    "normal_clear," \
+    "hard_hp," \
+    "hard_clear," \
+    "exhard_hp," \
+    "exhard_clear)" \
+    "VALUES (?,?,?,?,?,?,?,?,?,?)",
+    (
+     replay.replay_hash,
+     replay.beatmap_hash,
+     result.easy_hp,
+     result.easy_clear,
+     result.normal_hp,
+     result.normal_clear,
+     result.hard_hp,
+     result.hard_clear,
+     result.exhard_hp,
+     result.exhard_clear
+    ),
+    )
+
     con.commit()
     con.close()
 

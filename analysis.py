@@ -1,8 +1,8 @@
 from osrparse import Replay, GameMode
 from pathlib import Path
 from beatmap_parser import replay_to_beatmap
-from gauge_simulator import GaugeResult, simulate_bms_gauges
-
+from gauge_simulator import simulate_bms_gauges, GaugeResult
+from database import save_replay
 
 def analyse(path:Path):
     replay = Replay.from_path(path)
@@ -10,8 +10,10 @@ def analyse(path:Path):
     if(replay.mode == GameMode.MANIA):
 
         beatmap = replay_to_beatmap(replay)
-        results = simulate_bms_gauges(replay,beatmap)
-        print(results)
+        result = simulate_bms_gauges(replay,beatmap)
+        print(beatmap.title)
+        print(result)
+        save_replay(replay,result)
 
         
 

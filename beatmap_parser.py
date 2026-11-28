@@ -4,7 +4,7 @@ from osrparse import Replay
 import sqlite3
 from config import load_config
 import os
-from create_table import file_to_md5
+from database import file_to_md5
 
 @dataclass
 class HitObject:
